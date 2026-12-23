@@ -44,7 +44,9 @@ class SignUpActivity : ComponentActivity() {
             val password = viewBinding.etPasswordSignUp.text.toString()
             val confirmPassword = viewBinding.etConfirmPasswordSignUp.text.toString()
 
-            if (password == confirmPassword) {
+            if (email.isBlank() || password.length < 8) {
+                Toast.makeText(this, "Enter your email and a password with at least 8 characters", Toast.LENGTH_LONG).show()
+            } else if (password == confirmPassword) {
                 signUpUser(email, password)
             } else {
                 Toast.makeText(this, "Passwords do not match", Toast.LENGTH_SHORT).show()

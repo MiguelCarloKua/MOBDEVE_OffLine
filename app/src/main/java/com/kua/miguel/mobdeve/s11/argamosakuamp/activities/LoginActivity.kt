@@ -82,6 +82,11 @@ class LoginActivity : ComponentActivity() {
     }
 
     private fun loginUser(email: String, password: String) {
+        // Firebase throws when either one is empty
+        if (email.isBlank() || password.isEmpty()) {
+            Toast.makeText(this, "Enter your email and password", Toast.LENGTH_SHORT).show()
+            return
+        }
         auth.signInWithEmailAndPassword(email, password)
             .addOnCompleteListener(this) { task ->
                 if (task.isSuccessful) {
@@ -96,7 +101,13 @@ class LoginActivity : ComponentActivity() {
 
                     navigateToListActivity()
                 } else {
-                    Toast.makeText(this, "Login failed: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                    // Never say which part was wrong, or whether the account exists
+                    val message = when (task.exception) {
+                        is com.google.firebase.FirebaseNetworkException -> "No connection. Try again when you are online."
+                        is com.google.firebase.FirebaseTooManyRequestsException -> "Too many tries. Wait a few minutes."
+                        else -> "That email and password don't match."
+                    }
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                 }
             }
     }

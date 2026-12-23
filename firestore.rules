@@ -1,0 +1,27 @@
+rules_version = '2';
+// Each person can open only their own profile, current list and past lists.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && request.resource.data.size() <= 20;
+
+      match /currentList/{entry} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.itemName is string
+          && request.resource.data.itemName.size() > 0
+          && request.resource.data.itemName.size() <= 25
+          && request.resource.data.quantity is int
+          && request.resource.data.quantity >= 1
+          && request.resource.data.quantity <= 99;
+      }
+      match /pastLists/{list} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+  }
+}

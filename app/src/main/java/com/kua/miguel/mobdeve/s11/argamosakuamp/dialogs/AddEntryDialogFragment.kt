@@ -248,8 +248,6 @@ class AddEntryDialogFragment : DialogFragment() {
                 "imageUri" to imageUrl
             )
 
-            Log.d("FirebaseDebug", "Attempting to save entry with ID: $entryId, data: $entry")
-
             firestore.collection("users").document(userId).collection("currentList").document(entryId).set(entry)
                 .addOnSuccessListener {
                     Log.d("FirebaseDebug", "Successfully added entry with ID: $entryId")
