@@ -1,6 +1,7 @@
 package com.kua.miguel.mobdeve.s11.argamosakuamp
 
 import android.content.Context
+import androidx.annotation.AnyRes
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.google.firebase.auth.FirebaseAuth
@@ -61,7 +62,7 @@ sealed interface Session {
 }
 
 /** Text for the screen, chosen where the words are not known yet. */
-class Words(@StringRes val id: Int, val list: List<Any>, val count: Int?) {
+class Words private constructor(@AnyRes val id: Int, val list: List<Any>, val count: Int?) {
     constructor(@StringRes id: Int, vararg args: Any) : this(id = id, list = args.toList(), count = null)
 
     companion object {

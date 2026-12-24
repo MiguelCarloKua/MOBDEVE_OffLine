@@ -130,6 +130,7 @@ private fun Pantry(vm: KitchenVm, u: KitchenUi, low: List<PantryItem>, onEdit: (
     if (u.pantry.isEmpty()) return Empty(stringResource(R.string.pantry_empty), stringResource(R.string.pantry_empty_help), listOf(R.drawable.art_rice, R.drawable.art_pasta, R.drawable.art_oil))
     val groups = listOf(R.string.running_low to low, R.string.enough to u.pantry.filter { !isLow(it) })
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
+        top()
         for ((title, rows) in groups) {
             if (rows.isEmpty()) continue
             item(key = title) { SectionHead(stringResource(title), end = rows.size.toString()) }
@@ -198,6 +199,7 @@ private fun Recipes(u: KitchenUi, go: (String) -> Unit) {
     if (u.recipes.isEmpty()) return Empty(stringResource(R.string.recipes_empty), stringResource(R.string.recipes_empty_help), listOf(R.drawable.art_eggs, R.drawable.art_pasta, R.drawable.art_mangoes))
     val icons = u.aisles.associate { it.id to it.icon }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp, top = 6.dp)) {
+        top()
         items(u.recipes, key = { it.recipe.id }) { r ->
             Row(Modifier.fillMaxWidth().heightIn(min = 88.dp).clickable(role = Role.Button) { go("recipe/${r.recipe.id}") }, verticalAlignment = Alignment.CenterVertically) {
                 // The first thing in it that we have a drawing of stands for the recipe.

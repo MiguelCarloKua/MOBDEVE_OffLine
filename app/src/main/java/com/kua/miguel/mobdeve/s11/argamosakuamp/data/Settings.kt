@@ -14,9 +14,17 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.kua.miguel.mobdeve.s11.argamosakuamp.domain.Currency
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 enum class ThemeChoice { DEVICE, LIGHT, DARK }
 enum class Ticked { STAY, SINK, HIDE }
@@ -58,10 +66,26 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         PreferenceDataStoreFactory.create(ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("settings") },
     )
 
-    val settings: Flow<Settings> = store.data.map(::read)
+    private val changing = Mutex()
+    private val latest = MutableStateFlow<Preferences?>(null)
+
+    /**
+     * Follows what [change] saved, not the file. A DataStore whose first read meets a write can take the old
+     * values for the new ones and never report the change, and then "Try it without an account" would do nothing.
+     */
+    val settings: Flow<Settings> = flow {
+        if (latest.value == null) latest.compareAndSet(null, store.data.first())
+        emitAll(latest.filterNotNull().map(::read))
+    }
+
     suspend fun now(): Settings = settings.first()
 
-    suspend fun change(edit: (Settings) -> Settings) {
+    /** Finishes even if the screen that asked for it closes, so the file and [settings] always agree. */
+    suspend fun change(edit: (Settings) -> Settings) = withContext(NonCancellable) {
+        changing.withLock { latest.value = write(edit) }
+    }
+
+    private suspend fun write(edit: (Settings) -> Settings): Preferences =
         store.edit { p ->
             val s = edit(read(p))
             p[THEME] = s.theme.name; p[TEXT] = s.textSize; p[HAPTICS] = s.haptics
@@ -73,7 +97,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p[WIFI] = s.wifiOnly; p[QUALITY] = s.photoQuality.name
             p[REMEMBER] = s.rememberMe; p[GUEST] = s.guest; p[LIST] = s.currentList
         }
-    }
 
     private fun read(p: Preferences): Settings {
         val d = Settings()

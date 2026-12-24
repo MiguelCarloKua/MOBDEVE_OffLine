@@ -117,6 +117,7 @@ import kotlinx.coroutines.withContext
 val LocalGraph = staticCompositionLocalOf<Graph> { error("No graph") }
 
 @Composable
+@android.annotation.SuppressLint("ResourceType") // Words is only made with the kind that fits
 fun tr(w: Words): String = if (w.count != null) pluralStringResource(w.id, w.count, *w.list.toTypedArray()) else stringResource(w.id, *w.list.toTypedArray())
 
 // ---- Screens ----

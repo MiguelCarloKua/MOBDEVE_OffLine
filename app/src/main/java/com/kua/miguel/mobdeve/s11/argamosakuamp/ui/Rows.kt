@@ -1,5 +1,7 @@
 package com.kua.miguel.mobdeve.s11.argamosakuamp.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -177,3 +179,9 @@ fun <T> List<T>.swapped(a: String, b: String, id: (T) -> String): List<T> {
     if (from < 0 || to < 0) return this
     return toMutableList().apply { add(to, removeAt(from)) }
 }
+
+/**
+ * The first row of a list that can change while it is open. A list keeps its first visible row where it is, so
+ * without this something new at the top (a notice, a new item) would appear just out of sight.
+ */
+fun LazyListScope.top() = item(key = "top") { Spacer(Modifier.height(1.dp)) }

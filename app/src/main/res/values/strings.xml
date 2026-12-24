@@ -611,7 +611,7 @@
     <string name="warn_help">Set a budget first, and this is how early you’re warned.</string>
     <string name="warn_example">You’re warned from %s.</string>
     <string name="expiry_only">Best before dates only</string>
-    <string name="off">Off</string>
+    <string name="turned_off">Off</string>
     <string name="notices_off">Notifications are off</string>
     <string name="notices_off_help">Your phone blocks them, so reminders can’t show.</string>
     <string name="open_settings">Open settings</string>
@@ -665,13 +665,13 @@
     <string name="import_file">Open an Off-Line file</string>
     <string name="import_file_help">A full copy, or a list someone shared.</string>
     <string name="import_title">Add this to your lists?</string>
-    <string name="import_text">It has %1$d lists, %2$d items and %3$d past lists. What you already have stays.</string>
+    <string name="import_text">Lists: %1$d. Items: %2$d. Past lists: %3$d. What you already have stays.</string>
     <plurals name="import_skipped">
         <item quantity="one">%d row is damaged and will be left out.</item>
         <item quantity="other">%d rows are damaged and will be left out.</item>
     </plurals>
     <string name="import_yes">Add it</string>
-    <string name="import_done">Added. New: %1$d lists, %2$d items, %3$d past lists.</string>
+    <string name="import_done">Added. New lists: %1$d, new items: %2$d, new past lists: %3$d.</string>
     <string name="clear_history">Clear past lists</string>
     <string name="clear_history_help">Deletes every past list, with its prices and spending.</string>
     <string name="clear_history_title">Clear all past lists?</string>

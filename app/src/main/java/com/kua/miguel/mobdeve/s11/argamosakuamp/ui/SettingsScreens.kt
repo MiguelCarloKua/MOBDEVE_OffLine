@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -160,7 +161,7 @@ fun SettingsScreen(vm: SettingsVm, back: () -> Unit, go: (String) -> Unit) {
         row(R.drawable.ic_wallet, R.string.budget, s.budget?.let { stringResource(R.string.per_list, money(it)) } ?: stringResource(R.string.budget_none), "budget")
         row(
             R.drawable.ic_bell, R.string.reminders,
-            if (s.shoppingReminder) stringResource(R.string.trip_when, dayName(s.reminderDay), clock(s.reminderMinute)) else stringResource(if (s.expiryReminder) R.string.expiry_only else R.string.off), "reminders",
+            if (s.shoppingReminder) stringResource(R.string.trip_when, dayName(s.reminderDay), clock(s.reminderMinute)) else stringResource(if (s.expiryReminder) R.string.expiry_only else R.string.turned_off), "reminders",
         )
         row(R.drawable.ic_gallery, R.string.photos, stringResource(if (s.wifiOnly) R.string.wifi_only_short else R.string.any_network), "photos")
         row(R.drawable.ic_cloud_done, R.string.sync, stringResource(if (!sync.signedIn) R.string.saved_phone else if (sync.synced) R.string.all_synced else R.string.saved_will_sync), "sync")
@@ -459,7 +460,7 @@ private fun DataPage(vm: SettingsVm, back: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val p = LocalPalette.current
-    var ask by rememberSaveable { mutableStateOf(0) }
+    var ask by rememberSaveable { mutableIntStateOf(0) }
     var read by remember { mutableStateOf<FileRead.Backup?>(null) }
     fun write(uri: Uri?, make: suspend () -> String) {
         if (uri == null) return

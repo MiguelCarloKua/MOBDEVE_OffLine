@@ -170,6 +170,7 @@ fun ShopScreen(vm: ShopVm, back: () -> Unit, finished: (String) -> Unit) {
         val icons = remember(u.aisles) { u.aisles.associate { it.id to it.icon } }
         val other = stringResource(R.string.aisle_other)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+            top()
             item(key = "notes") {
                 Column {
                     if (sync.signedIn && !sync.online) Notice(stringResource(R.string.no_signal), stringResource(R.string.no_signal_help), R.drawable.ic_no_signal)

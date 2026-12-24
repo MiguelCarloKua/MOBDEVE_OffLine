@@ -89,17 +89,27 @@ class FlowTest {
     @Test fun aTripSurvivesTheAppBeingKilled() {
         val db = java.util.concurrent.ConcurrentHashMap<String, com.kua.miguel.mobdeve.s11.argamosakuamp.data.OffDb>()
         val open = { o: String -> androidx.room.Room.databaseBuilder(context, com.kua.miguel.mobdeve.s11.argamosakuamp.data.OffDb::class.java, "kill_$o.db").allowMainThreadQueries().build().also { db[o] = it } }
-        fun graph(s: com.kua.miguel.mobdeve.s11.argamosakuamp.data.SettingsStore) = Graph(context, s, FakeAuth(User("uidana", "a@example.com")), FakeCloud(), FakeNetwork(false), FakeBackground(), openDb = open, hasDb = { false })
+        fun graph(s: com.kua.miguel.mobdeve.s11.argamosakuamp.data.SettingsStore, life: kotlinx.coroutines.CompletableJob = kotlinx.coroutines.SupervisorJob()) = Graph(context, s, FakeAuth(User("uidana", "a@example.com")), FakeCloud(), FakeNetwork(false), FakeBackground(), scope = kotlinx.coroutines.CoroutineScope(life + kotlinx.coroutines.Dispatchers.Default), openDb = open, hasDb = { false })
         val settings = Phone().settings
-        val first = graph(settings)
+        val life = kotlinx.coroutines.SupervisorJob()
+        val first = graph(settings, life)
         runBlocking {
             while (first.session.value !is Session.Open) kotlinx.coroutines.delay(10)
             val s = (first.session.value as Session.Open).store; Sample.fill(s); s.startShopping(ShopList.FIRST)
             s.updateItem(s.dao.itemsNow(ShopList.FIRST)[0].id) { it.copy(state = Item.PICKED) }
-            s.db.close() // the process is gone
+            life.cancel(); life.join(); s.db.close() // the process is gone
         }
         compose.setContent { OffLine(graph(settings)) { nav = it } }
         compose.tap("Keep shopping"); compose.waitFor("1 of 9 picked up"); compose.waitFor("No signal")
+    }
+
+    @Test fun whatArrivesAtTheTopOfAListIsSeen() {
+        val p = signedIn(); val s = runBlocking { p.open().store }
+        runBlocking { s.updateList(ShopList.FIRST) { it.copy(sort = ShopList.SORT_RECENT) } }; show(p); compose.waitFor("Dish soap")
+        runBlocking { s.addItem(Item("new1", ShopList.FIRST, "Candles")) }
+        compose.waitFor("Candles"); compose.onNodeWithText("Candles").assertIsDisplayed()
+        runBlocking { s.startShopping(ShopList.FIRST) }; go("shop/groceries", "picked up"); compose.waitFor("Mangoes")
+        p.network.online.value = false; compose.waitFor("No signal"); compose.onNodeWithText("No signal", substring = true).assertIsDisplayed()
     }
 
     @Test fun logInErrorsSayNothingAboutTheAccount() {
@@ -147,7 +157,7 @@ class FlowTest {
     @Test fun listsCanBeMadeCopiedArchivedAndDeleted() {
         val p = signedIn(); val s = runBlocking { p.open().store }; show(p); go("lists", "Birthday party")
         compose.tap("New list"); compose.type("Name", "Camping"); compose.tap("Make a list"); eventually { s.lists.first().any { it.name == "Camping" } }
-        compose.waitForIdle(); compose.runOnUiThread { nav.popBackStack("list", false) }; go("lists", "Birthday party")
+        compose.waitFor("Nothing to buy"); go("lists", "Birthday party")
         compose.tapIcon("Options for Birthday party"); compose.tap("Make a copy"); eventually { s.lists.first().count { it.name.startsWith("Birthday party") } == 2 }
         compose.waitForIdle(); compose.runOnUiThread { nav.popBackStack("list", false) }; go("lists", "Birthday party")
         compose.tapIcon("Options for Camping"); compose.tap("Archive"); eventually { s.lists.first().first { it.name == "Camping" }.archived }

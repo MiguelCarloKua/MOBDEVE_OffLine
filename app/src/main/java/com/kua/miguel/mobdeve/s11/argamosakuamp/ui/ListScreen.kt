@@ -281,6 +281,7 @@ private fun Items(vm: ListVm, u: ListUi, list: ShopList, go: (String) -> Unit) {
     val other = stringResource(R.string.aisle_other)
     val icons = remember(u.aisles) { u.aisles.associate { it.id to it.icon } }
     LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(bottom = 20.dp, top = if (list.sort == ShopList.SORT_AISLE) 0.dp else 12.dp)) {
+        top()
         for (g in groups) {
             if (list.sort == ShopList.SORT_AISLE) item(key = "head-" + g.key) { SectionHead(g.title ?: other) }
             items(g.items, key = { it.id }, contentType = { DragState.ROW }) { i ->

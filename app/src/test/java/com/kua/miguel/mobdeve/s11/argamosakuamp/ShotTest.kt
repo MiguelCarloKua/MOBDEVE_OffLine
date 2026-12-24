@@ -98,7 +98,7 @@ class ShotTest(private val look: Look1) {
     private fun shot(name: String) {
         compose.mainClock.advanceTimeBy(600); compose.waitForIdle()
         Thread.sleep(60); compose.waitForIdle()
-        compose.onRoot().captureRoboImage("${System.getProperty("offline.shotdir")}/${look.name.lowercase()}/$name.png")
+        compose.onRoot().captureRoboImage("${System.getProperty("offline.shotdir") ?: "build/shots"}/${look.name.lowercase()}/$name.png")
     }
 
     private fun show(guest: Boolean = false, empty: Boolean = false, picked: Int = 0, setup: suspend (Phone) -> Unit = {}): Phone {

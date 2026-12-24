@@ -134,4 +134,17 @@ class DataTest {
         val t = OldData.trip(CloudDoc("t", mapOf("date" to "2024-03-09", "time" to "14:05:00", "items" to listOf(mapOf("itemName" to "Milk", "quantity" to 0), "junk")), 0), "u1", "Groceries", 5, ZoneOffset.UTC)!!
         assertEquals(1709993100000L, t.trip.finishedAt); assertEquals(listOf("Milk" to 1.0), t.lines.map { it.name to it.qty })
     }
+
+    /** What DataStore can do when its first read meets a write: the change is saved, but never reported. */
+    @Test fun aSavedSettingIsSeenEvenIfTheFileNeverReportsIt() = runBlocking {
+        val file = object : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+            var now = androidx.datastore.preferences.core.emptyPreferences()
+            override val data = kotlinx.coroutines.flow.flow { emit(now); kotlinx.coroutines.awaitCancellation() }
+            override suspend fun updateData(transform: suspend (androidx.datastore.preferences.core.Preferences) -> androidx.datastore.preferences.core.Preferences) = transform(now).also { now = it }
+        }
+        val settings = SettingsStore(file)
+        assertFalse(settings.now().guest)
+        settings.change { it.copy(guest = true) }; settings.change { it.copy(warnAt = 90) }
+        assertTrue(settings.now().guest); assertEquals(90, settings.now().warnAt)
+    }
 }

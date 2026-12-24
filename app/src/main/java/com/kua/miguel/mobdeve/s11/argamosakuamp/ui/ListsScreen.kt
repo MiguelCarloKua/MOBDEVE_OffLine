@@ -167,6 +167,7 @@ fun ListsScreen(vm: ListsVm, startNew: Boolean, startEdit: String?, back: () -> 
         val (old, now) = all.partition { it.list.archived }
         val archived = stringResource(R.string.archived)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
+            top()
             items(now, key = { it.list.id }) { ListLine(it, { vm.open(it.list.id, toList) }) { menu = it.list.id } }
             item(key = "import") {
                 OpenRow(stringResource(R.string.import_list), pick, Modifier.padding(horizontal = 16.dp), R.drawable.ic_download, stringResource(R.string.import_list_help))
