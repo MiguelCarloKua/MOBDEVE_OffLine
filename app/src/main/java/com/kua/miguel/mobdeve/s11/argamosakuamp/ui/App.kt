@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -19,9 +21,9 @@ import androidx.navigation.navArgument
 import com.kua.miguel.mobdeve.s11.argamosakuamp.Graph
 import com.kua.miguel.mobdeve.s11.argamosakuamp.Session
 
-/** The whole app. Everything below here gets [graph], so tests can show it with their own. */
+/** The whole app. Everything below here gets [graph], so tests can show it with their own, and use [onReady] to open any screen. */
 @Composable
-fun OffLine(graph: Graph, start: String = Tab.LIST.route) {
+fun OffLine(graph: Graph, onReady: (NavHostController) -> Unit = {}) {
     val settings by graph.settings.settings.collectAsStateWithLifecycle(null)
     val session by graph.session.collectAsStateWithLifecycle()
     val s = settings ?: return
@@ -32,7 +34,7 @@ fun OffLine(graph: Graph, start: String = Tab.LIST.route) {
                     Session.Loading -> Unit
                     Session.SignedOut -> AuthScreen(viewModel(key = "auth") { AuthVm(graph) }, guest = false)
                     // Another account means new screens, so nothing of the last person stays behind.
-                    is Session.Open -> key(open.store.owner) { Main(graph, open, start) }
+                    is Session.Open -> key(open.store.owner) { Main(graph, open, onReady) }
                 }
             }
         }
@@ -40,8 +42,9 @@ fun OffLine(graph: Graph, start: String = Tab.LIST.route) {
 }
 
 @Composable
-private fun Main(graph: Graph, open: Session.Open, start: String) {
+private fun Main(graph: Graph, open: Session.Open, onReady: (NavHostController) -> Unit) {
     val nav = rememberNavController()
+    LaunchedEffect(nav) { onReady(nav) }
     val store = open.store
     val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
     val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate(Tab.LIST.route) }
@@ -55,7 +58,7 @@ private fun Main(graph: Graph, open: Session.Open, start: String) {
     val toList: () -> Unit = { if (!nav.popBackStack(Tab.LIST.route, false)) nav.navigate(Tab.LIST.route) { popUpTo(0) } }
     fun NavBackStackEntry.text(key: String) = arguments?.getString(key)
     fun optional(name: String) = navArgument(name) { type = NavType.StringType; nullable = true; defaultValue = null }
-    NavHost(nav, start) {
+    NavHost(nav, Tab.LIST.route) {
         composable(Tab.LIST.route) { ListScreen(viewModel { ListVm(graph, store) }, go, tab) }
         composable(Tab.KITCHEN.route) { KitchenScreen(viewModel { KitchenVm(graph, store) }, go, tab) }
         composable(Tab.PAST.route) { PastScreen(viewModel { PastVm(graph, store) }, go, tab) }

@@ -116,7 +116,7 @@ private fun LogIn(vm: AuthVm, guest: Boolean, email: String, onEmail: (String) -
     var password by remember { mutableStateOf("") }
     var rememberMe by rememberSaveable { mutableStateOf(true) }
     val ready = looksLikeEmail(email) && password.isNotEmpty()
-    fun go() { if (ready) vm.logIn(email, password, rememberMe) }
+    fun go() { if (ready) vm.logIn(email, password, rememberMe) else vm.job.error = R.string.error_fill }
     Screen(header = { if (guest) BackBar(stringResource(R.string.log_in), back) }) {
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!guest) Column(Modifier.widthIn(max = 640.dp).clearAndSetSemantics { }) {
@@ -126,12 +126,12 @@ private fun LogIn(vm: AuthVm, guest: Boolean, email: String, onEmail: (String) -
                 Wordmark(44)
                 Text(stringResource(if (guest) R.string.log_in_guest else R.string.log_in_lead), style = Type.lead, color = p.muted, modifier = Modifier.semantics { heading() })
                 Field(stringResource(R.string.email), email, onEmail, hint = stringResource(R.string.email_hint), keyboard = KeyboardType.Email)
-                Field(stringResource(R.string.password), password, { password = it }, secret = true, ime = ImeAction.Done, onDone = ::go, error = vm.job.error?.let { stringResource(it) })
+                Field(stringResource(R.string.password), password, { password = it }, secret = true, ime = ImeAction.Done, onDone = { go() }, error = vm.job.error?.let { stringResource(it) })
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TickRow(stringResource(R.string.remember_me), rememberMe, { rememberMe = it })
                     LinkBtn(stringResource(R.string.forgot), onForgot)
                 }
-                Btn(stringResource(R.string.log_in), ::go, enabled = ready, busy = vm.job.busy)
+                Btn(stringResource(R.string.log_in), { go() }, busy = vm.job.busy)
                 if (!guest) Btn(stringResource(R.string.try_without), { vm.without() }, look = Look.SOFT)
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                     Text(stringResource(R.string.new_here), color = p.muted)
@@ -155,10 +155,10 @@ private fun SignUp(vm: AuthVm, guest: Boolean, email: String, onEmail: (String) 
             Text(stringResource(if (guest) R.string.make_account_guest else R.string.make_account_lead), style = Type.lead, color = p.muted)
             Field(stringResource(R.string.email), email, onEmail, hint = stringResource(R.string.email_hint), keyboard = KeyboardType.Email)
             Field(
-                stringResource(R.string.password), password, { password = it }, secret = true, ime = ImeAction.Done, onDone = ::go,
+                stringResource(R.string.password), password, { password = it }, secret = true, ime = ImeAction.Done, onDone = { go() },
                 error = vm.job.error?.let { stringResource(it) }, help = stringResource(if (okay) R.string.password_ok else R.string.password_rule, MIN_PASSWORD),
             )
-            Btn(stringResource(R.string.sign_up), ::go, enabled = ready, busy = vm.job.busy)
+            Btn(stringResource(R.string.sign_up), { go() }, enabled = ready, busy = vm.job.busy)
         }
     }
 }
@@ -176,8 +176,8 @@ private fun Forgot(vm: AuthVm, sent: Boolean, email: String, onEmail: (String) -
                 Btn(stringResource(R.string.back_to_login), back)
                 Btn(stringResource(R.string.other_email), again, look = Look.SOFT)
             } else {
-                Field(stringResource(R.string.email), email, onEmail, hint = stringResource(R.string.email_hint), keyboard = KeyboardType.Email, ime = ImeAction.Done, onDone = ::go, error = vm.job.error?.let { stringResource(it) })
-                Btn(stringResource(R.string.send_reset), ::go, enabled = looksLikeEmail(email), busy = vm.job.busy)
+                Field(stringResource(R.string.email), email, onEmail, hint = stringResource(R.string.email_hint), keyboard = KeyboardType.Email, ime = ImeAction.Done, onDone = { go() }, error = vm.job.error?.let { stringResource(it) })
+                Btn(stringResource(R.string.send_reset), { go() }, enabled = looksLikeEmail(email), busy = vm.job.busy)
             }
         }
     }

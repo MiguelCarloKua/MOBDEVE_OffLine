@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.kua.miguel.mobdeve.s11.argamosakuamp.R
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -115,21 +117,35 @@ fun RowScope.TileAndName(
 }
 
 /** Dragging rows of a lazy list by a handle. Keys of rows that can move must be strings. */
-class DragState(val list: LazyListState) {
+class DragState(private val list: LazyListState, private val scope: CoroutineScope) {
     var key by mutableStateOf<String?>(null)
     var shift by mutableFloatStateOf(0f)
+
+    /** Where the dragged row should be once the list is drawn again. */
+    private var expected: Int? = null
+
+    fun start(row: String) { key = row; shift = 0f; expected = null }
 
     /** Moves the finger by [dy]. Calls [swap] with the row it is now over. */
     fun drag(dy: Float, swap: (String, String) -> Unit) {
         val mine = key ?: return
         shift += dy
-        val rows = list.layoutInfo.visibleItemsInfo
+        val info = list.layoutInfo
+        val rows = info.visibleItemsInfo
         val me = rows.firstOrNull { it.key == mine } ?: return
+        // The list still shows the order from before the last swap.
+        if (expected != null && me.index != expected) return
+        val top = me.offset + shift
+        if (dy > 0 && top + me.size > info.viewportEndOffset || dy < 0 && top < info.viewportStartOffset) scope.launch { shift += list.scrollBy(dy) }
         val middle = me.offset + shift + me.size / 2f
         val over = rows.firstOrNull { it.key != mine && it.key is String && it.contentType == ROW && middle >= it.offset && middle < it.offset + it.size } ?: return
         // Only once the finger is past the middle of the other row, so rows of different heights do not flicker.
         if (if (over.offset > me.offset) middle < over.offset + over.size / 2f else middle > over.offset + over.size / 2f) return
         shift += if (over.offset > me.offset) -over.size.toFloat() else over.size.toFloat()
+        expected = over.index
+        // A list keeps its first row in place by its key, which would make it scroll along with that row.
+        val first = list.firstVisibleItemIndex
+        if (me.index == first || over.index == first) { val offset = list.firstVisibleItemScrollOffset; scope.launch { list.scrollToItem(first, offset) } }
         swap(mine, over.key as String)
     }
 
@@ -147,7 +163,7 @@ fun DragHandle(state: DragState, key: String, name: String, onSwap: (String, Str
     Box(
         Modifier.size(48.dp).pointerInput(key) {
             detectDragGestures(
-                onDragStart = { state.key = key; state.shift = 0f; haptic() },
+                onDragStart = { state.start(key); haptic() },
                 onDragEnd = { state.key = null; end() }, onDragCancel = { state.key = null; end() },
             ) { change, d -> change.consume(); state.drag(d.y) { a, b -> haptic(); swap(a, b) } }
         }.clearAndSetSemantics { contentDescription = label },

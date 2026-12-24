@@ -723,4 +723,5 @@
     <string name="delete_account_text">Your lists, past lists, pantry, recipes, photos and login are deleted from this phone and from your account. This can’t be undone. Save a copy first if you want to keep anything.</string>
     <string name="delete_account_yes">Delete everything</string>
     <string name="account_deleted">Your account is deleted</string>
+    <string name="error_fill">Enter your email and your password.</string>
 </resources>

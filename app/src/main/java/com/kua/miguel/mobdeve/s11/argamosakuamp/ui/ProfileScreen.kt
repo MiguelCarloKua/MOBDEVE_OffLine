@@ -106,7 +106,7 @@ fun ProfileScreen(vm: ProfileVm, go: (String) -> Unit, tab: (Tab) -> Unit) {
                     }
                 }
                 Details(vm, me, vm.user)
-                SyncBlock(sync) { go("settings/sync") }
+                Box(Modifier.padding(top = 10.dp)) { SyncBlock(sync) { go("settings/sync") } }
             }
             Line(Modifier.padding(vertical = 10.dp))
             OpenRow(stringResource(R.string.settings), { go("settings") }, icon = R.drawable.ic_settings, value = stringResource(R.string.settings_help))

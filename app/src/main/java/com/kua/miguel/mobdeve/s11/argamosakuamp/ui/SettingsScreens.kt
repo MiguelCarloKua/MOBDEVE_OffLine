@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -284,7 +285,8 @@ private fun AislesPage(vm: SettingsVm, back: () -> Unit) {
     val p = LocalPalette.current
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
-    val drag = remember { DragState(listState) }
+    val moves = rememberCoroutineScope()
+    val drag = remember { DragState(listState, moves) }
     var order by remember(aisles) { mutableStateOf(aisles) }
     val edited = aisles.firstOrNull { it.id == editing }
     Screen(
@@ -318,7 +320,10 @@ private fun AislesPage(vm: SettingsVm, back: () -> Unit) {
                         Modifier.weight(1f).heightIn(min = 72.dp).clickable(onClickLabel = stringResource(R.string.edit)) { editing = a.id }
                             .semantics { customActions = listOf(CustomAccessibilityAction(up) { move(-1) }, CustomAccessibilityAction(down) { move(1) }) },
                         verticalAlignment = Alignment.CenterVertically,
-                    ) { TileAndName("", a.icon, null, a.name, 72.dp) }
+                    ) {
+                        Tile("", a.icon, null, Modifier.size(72.dp))
+                        Text(a.name, style = Type.item, modifier = Modifier.weight(1f).padding(horizontal = 16.dp))
+                    }
                     DragHandle(drag, a.id, a.name, { x, y -> order = order.swapped(x, y) { it.id } }, { vm.orderAisles(order.map { it.id }) })
                 }
             }
@@ -379,10 +384,11 @@ private fun RemindersPage(vm: SettingsVm, back: () -> Unit) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(Notices.allowed(context)) }
     LifecycleResumeEffect(Unit) { allowed = Notices.allowed(context); onPauseOrDispose { } }
+    var refused by rememberSaveable { mutableStateOf(false) }
     var then by remember { mutableStateOf<((Settings) -> Settings)?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         allowed = Notices.allowed(context)
-        if (ok) then?.let { vm.remind(it) }
+        if (ok) then?.let { vm.remind(it) } else refused = true
         then = null
     }
     // Permission is asked for when a reminder is turned on, never before.
@@ -390,7 +396,7 @@ private fun RemindersPage(vm: SettingsVm, back: () -> Unit) {
         if (Build.VERSION.SDK_INT >= 33 && !Notices.allowed(context)) { then = edit; permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else vm.remind(edit)
     }
     Page(stringResource(R.string.reminders), back) {
-        if (!allowed) Notice(stringResource(R.string.notices_off), stringResource(R.string.notices_off_help), R.drawable.ic_bell, warn = true, action = stringResource(R.string.open_settings), onAction = {
+        if (!allowed && (refused || s.shoppingReminder || s.expiryReminder)) Notice(stringResource(R.string.notices_off), stringResource(R.string.notices_off_help), R.drawable.ic_bell, warn = true, action = stringResource(R.string.open_settings), onAction = {
             context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
         })
         SwitchRow(stringResource(R.string.shopping_day), s.shoppingReminder, { on -> if (on) turnOn { it.copy(shoppingReminder = true) } else vm.remind { it.copy(shoppingReminder = false) } }, help = stringResource(R.string.shopping_day_help))

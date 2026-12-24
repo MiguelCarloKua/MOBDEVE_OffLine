@@ -141,7 +141,7 @@ private fun Pantry(vm: KitchenVm, u: KitchenUi, low: List<PantryItem>, onEdit: (
                 SwipeRow(opened == i.id, { opened = if (it) i.id else null }, editDelete({ onEdit(i.id) }, { vm.delete(i) })) {
                     Row(Modifier.weight(1f).heightIn(min = 88.dp).clickable(onClickLabel = stringResource(R.string.edit)) { if (opened != null) opened = null else onEdit(i.id) }, verticalAlignment = Alignment.CenterVertically) {
                         val soon = i.expires != null && i.expires <= today + LocalSettings.current.expiryDays
-                        TileAndName(i.name, icons[i.aisle], i.photo, i.expires?.let { stringResource(if (it < today) R.string.went_off else R.string.best_before, day(it)) }, warn = soon)
+                        TileAndName(i.name, icons[i.aisle], i.photo, i.expires?.let { stringResource(if (it < today) R.string.went_off else R.string.best_before, nearDay(it)) }, warn = soon)
                     }
                     // Zero is allowed here: it means there is none left.
                     Stepper(

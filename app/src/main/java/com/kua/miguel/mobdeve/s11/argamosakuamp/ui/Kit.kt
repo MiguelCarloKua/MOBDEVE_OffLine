@@ -481,6 +481,7 @@ fun Notice(title: String, text: String?, @DrawableRes icon: Int, modifier: Modif
     val p = LocalPalette.current
     val bg = if (red) p.redSoft else if (warn) p.warnSoft else p.soft
     val fg = if (red) p.red else if (warn) p.onWarnSoft else p.onSoft
+    val below = LocalDensity.current.fontScale > 1.25f // large text needs the whole width
     Row(
         modifier.fillMaxWidth().background(bg).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -489,8 +490,9 @@ fun Notice(title: String, text: String?, @DrawableRes icon: Int, modifier: Modif
         Column(Modifier.weight(1f)) {
             Text(title, style = Type.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = fg)
             if (text != null) Text(text, style = Type.small, color = fg)
+            if (action != null && below) LinkBtn(action, onAction, color = fg)
         }
-        if (action != null) LinkBtn(action, onAction, color = fg)
+        if (action != null && !below) LinkBtn(action, onAction, color = fg)
     }
 }
 

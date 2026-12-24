@@ -69,7 +69,7 @@ fun unitShort(m: Measure): String? = if (m == Measure.PIECE) null else stringRes
         Measure.GALLON -> R.string.short_gallon
         else -> unitName(m)
     },
-).lowercase()
+).let { if (m.system == com.kua.miguel.mobdeve.s11.argamosakuamp.domain.UnitSystem.ANY) it.lowercase() else it }
 
 /** "2 kg", "3 packs", "6 pieces". */
 @Composable
@@ -118,7 +118,9 @@ private fun at(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.system
 fun longDay(millis: Long, today: LocalDate = LocalDate.now()): String =
     at(millis).let { it.format(DateTimeFormatter.ofPattern(if (it.year == today.year) "EEEE, d MMMM" else "d MMMM yyyy", Locale.getDefault())) }
 
-fun shortDay(millis: Long): String = at(millis).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+/** The year is only written when it is another one. */
+fun shortDay(millis: Long): String = at(millis).let { it.format(DateTimeFormatter.ofPattern(if (it.year == LocalDate.now().year) "d MMM" else "d MMM yyyy", Locale.getDefault())) }
+fun nearDay(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).let { it.format(DateTimeFormatter.ofPattern(if (it.year == LocalDate.now().year) "d MMMM" else "d MMMM yyyy", Locale.getDefault())) }
 fun day(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))
 
 @Composable

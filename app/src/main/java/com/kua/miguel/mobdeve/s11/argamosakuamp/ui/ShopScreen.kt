@@ -152,7 +152,7 @@ fun ShopScreen(vm: ShopVm, back: () -> Unit, finished: (String) -> Unit) {
                 }
                 IconBtn(R.drawable.ic_plus, stringResource(R.string.add_item), { over = Over.ADD }, tint = p.link)
             }
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) { Btn(stringResource(R.string.finish_shopping), ::finish, look = if (done) Look.PRIMARY else Look.SOFT) }
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) { Btn(stringResource(R.string.finish_shopping), { finish() }, look = if (done) Look.PRIMARY else Look.SOFT) }
         },
         overlay = when {
             at != null -> { { ShelfSheet(at, { shelf = null }) { q, un, paid, st -> vm.shelf(at.id, q, un, paid, st); shelf = null } } }
@@ -245,7 +245,7 @@ private fun ShopRow(i: Item, icon: String?, onTick: () -> Unit, onNotFound: () -
             unitShort(i.measure)?.let { Text(it, style = Type.tiny, color = p.muted) }
         }
         // The box is part of the row: tapping anywhere ticks it. It is not read out a second time.
-        Box(Modifier.heightIn(min = size).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { haptic(); onTick() }.clearAndSetSemantics { }.padding(start = 10.dp, end = 16.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.heightIn(min = size).clearAndSetSemantics { }.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { haptic(); onTick() }.padding(start = 10.dp, end = 16.dp), contentAlignment = Alignment.Center) {
             TickBox(picked, if (large) 44.dp else 36.dp, crossed = missing)
         }
     }

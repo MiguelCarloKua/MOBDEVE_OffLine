@@ -26,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -158,8 +159,8 @@ fun ListScreen(vm: ListVm, go: (String) -> Unit, tab: (Tab) -> Unit) {
             if (list != null) {
                 Line()
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    Btn(stringResource(R.string.add_item), { open = Open.ADD }, Modifier.weight(.4f), Look.SOFT, R.drawable.ic_plus)
-                    if (u.items.isNotEmpty()) Btn(stringResource(if (list.shoppingSince != null) R.string.keep_shopping else R.string.start_shopping), { vm.start(list) { go("shop/${list.id}") } }, Modifier.weight(.6f))
+                    Btn(stringResource(R.string.add_item), { open = Open.ADD }, Modifier.weight(.45f), Look.SOFT, R.drawable.ic_plus)
+                    if (u.items.isNotEmpty()) Btn(stringResource(if (list.shoppingSince != null) R.string.keep_shopping else R.string.start_shopping), { vm.start(list) { go("shop/${list.id}") } }, Modifier.weight(.55f))
                 }
             }
             NavBar(Tab.LIST, tab)
@@ -216,7 +217,7 @@ private fun ColumnScope.ListHeader(u: ListUi, sync: SyncStatus, query: String?, 
         IconBtn(R.drawable.ic_more, stringResource(R.string.list_menu), onMenu)
     }
     val count = pluralStringResource(R.plurals.things_to_buy, u.items.size, u.items.size)
-    Text(
+    if (u.items.isNotEmpty()) Text(
         if (u.totals.estimate > 0) stringResource(R.string.things_and_cost, count, money(u.totals.estimate)) else count,
         style = Type.section.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = p.muted, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
     )
@@ -272,7 +273,8 @@ fun itemUnder(i: Item): String {
 private fun Items(vm: ListVm, u: ListUi, list: ShopList, go: (String) -> Unit) {
     var opened by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
-    val drag = remember { DragState(listState) }
+    val moves = rememberCoroutineScope()
+    val drag = remember { DragState(listState, moves) }
     val own = list.sort == ShopList.SORT_OWN
     var order by remember(u.items, list.sort) { mutableStateOf(ListVm.sorted(u.items, list.sort, u.aisles)) }
     val groups = if (list.sort == ShopList.SORT_AISLE) byAisle(u.items, u.aisles) else listOf(Group("all", null, null, order))
