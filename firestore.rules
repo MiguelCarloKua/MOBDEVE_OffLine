@@ -1,14 +1,118 @@
 rules_version = '2';
-// Each person can open only their own profile, current list and past lists.
+// Each person can open only their own data. What is saved must look like what the app writes.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+
+    // ---- Checking one field ----
+    function text(d, key, min, max) {
+      return d[key] is string && d[key].size() >= min && d[key].size() <= max;
+    }
+    function textOrNone(d, key, max) {
+      return d.get(key, null) == null || text(d, key, 0, max);
+    }
+    function whole(d, key, min, max) {
+      return d[key] is int && d[key] >= min && d[key] <= max;
+    }
+    function wholeOrNone(d, key, min, max) {
+      return d.get(key, null) == null || whole(d, key, min, max);
+    }
+    function amount(d, key, min, max) {
+      return d[key] is number && d[key] >= min && d[key] <= max;
+    }
+    // Prices are in cents, up to one million pesos.
+    function money(d, key) {
+      return wholeOrNone(d, key, 0, 100000000);
+    }
+    function photo(d, key) {
+      return d.get(key, null) == null || (text(d, key, 1, 120) && !d[key].matches('.*/.*'));
+    }
+
+    // ---- Checking one document ----
+    // The server sets syncedAt, so a phone with a wrong clock cannot hide its changes from the others.
+    function stamped(d) {
+      return whole(d, 'updatedAt', 0, 4102444800000) && d.syncedAt == request.time;
+    }
+    // A deleted row keeps only the fact that it was deleted.
+    function isTombstone(d) {
+      return d.keys().hasOnly(['deleted', 'updatedAt', 'syncedAt']) && d.deleted == true && stamped(d);
+    }
+    function isLive(d, fields) {
+      return d.keys().hasOnly(fields.concat(['deleted', 'updatedAt', 'syncedAt'])) && d.deleted == false && stamped(d);
+    }
+    function isId(id) {
+      return id.matches('[A-Za-z0-9_-]{1,64}');
+    }
+
+    function isAisle(d) {
+      return isLive(d, ['name', 'icon', 'position']) && text(d, 'name', 1, 24) && text(d, 'icon', 1, 12) && d.position is number;
+    }
+    function isList(d) {
+      return isLive(d, ['name', 'color', 'icon', 'position', 'archived', 'budget', 'sort', 'store', 'shoppingSince', 'createdAt'])
+        && text(d, 'name', 1, 40) && text(d, 'color', 1, 12) && text(d, 'icon', 1, 12) && d.position is number && d.archived is bool
+        && money(d, 'budget') && text(d, 'sort', 1, 12) && textOrNone(d, 'store', 40)
+        && wholeOrNone(d, 'shoppingSince', 0, 4102444800000) && whole(d, 'createdAt', 0, 4102444800000);
+    }
+    function isItem(d) {
+      return isLive(d, ['listId', 'name', 'qty', 'unit', 'aisle', 'note', 'brand', 'price', 'paid', 'photo', 'position', 'state', 'createdAt'])
+        && text(d, 'listId', 1, 64) && text(d, 'name', 1, 40) && amount(d, 'qty', 0.001, 9999) && text(d, 'unit', 1, 12) && text(d, 'aisle', 1, 64)
+        && textOrNone(d, 'note', 200) && textOrNone(d, 'brand', 40) && money(d, 'price') && money(d, 'paid') && photo(d, 'photo')
+        && d.position is number && whole(d, 'state', 0, 2) && whole(d, 'createdAt', 0, 4102444800000);
+    }
+    // Rules cannot look inside every line of a trip or recipe. The app checks each one again when it reads them.
+    function isTrip(d) {
+      return isLive(d, ['listId', 'listName', 'store', 'startedAt', 'finishedAt', 'budget', 'total', 'receipt', 'items'])
+        && textOrNone(d, 'listId', 64) && text(d, 'listName', 0, 40) && textOrNone(d, 'store', 40)
+        && wholeOrNone(d, 'startedAt', 0, 4102444800000) && whole(d, 'finishedAt', 0, 4102444800000)
+        && money(d, 'budget') && wholeOrNone(d, 'total', 0, 1000000000) && photo(d, 'receipt') && d.items is list && d.items.size() <= 300;
+    }
+    function isPantryItem(d) {
+      return isLive(d, ['name', 'qty', 'unit', 'aisle', 'lowAt', 'expires', 'photo'])
+        && text(d, 'name', 1, 40) && amount(d, 'qty', 0, 9999) && text(d, 'unit', 1, 12) && text(d, 'aisle', 1, 64)
+        && amount(d, 'lowAt', 0, 9999) && wholeOrNone(d, 'expires', 0, 60000) && photo(d, 'photo');
+    }
+    function isRecipe(d) {
+      return isLive(d, ['name', 'servings', 'method', 'items'])
+        && text(d, 'name', 1, 40) && whole(d, 'servings', 1, 99) && textOrNone(d, 'method', 4000) && d.items is list && d.items.size() <= 300;
+    }
+    function isProfile(d) {
+      return d.size() <= 20 && textOrNone(d, 'name', 200) && textOrNone(d, 'birthday', 80) && textOrNone(d, 'contact', 80) && textOrNone(d, 'email', 320)
+        && photo(d, 'photo') && wholeOrNone(d, 'updatedAt', 0, 4102444800000) && wholeOrNone(d, 'migratedAt', 0, 4102444800000);
+    }
+
     match /users/{uid} {
       allow read, delete: if isOwner(uid);
-      allow create, update: if isOwner(uid) && request.resource.data.size() <= 20;
+      allow create, update: if isOwner(uid) && isProfile(request.resource.data);
 
+      match /aisles/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isId(id) && (isTombstone(request.resource.data) || isAisle(request.resource.data));
+      }
+      match /lists/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isId(id) && (isTombstone(request.resource.data) || isList(request.resource.data));
+      }
+      match /items/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isId(id) && (isTombstone(request.resource.data) || isItem(request.resource.data));
+      }
+      match /trips/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isId(id) && (isTombstone(request.resource.data) || isTrip(request.resource.data));
+      }
+      match /pantry/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isId(id) && (isTombstone(request.resource.data) || isPantryItem(request.resource.data));
+      }
+      match /recipes/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isId(id) && (isTombstone(request.resource.data) || isRecipe(request.resource.data));
+      }
+
+      // ---- Version 1 of the app ----
+      // Version 2 copies these once and never changes them. They stay writable so an older copy of the app keeps working.
       match /currentList/{entry} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
