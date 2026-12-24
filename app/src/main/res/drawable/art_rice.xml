@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <path
+        android:pathData="M0,0h160v160h-160z"
+        android:fillColor="#CFE0B4" />
+    <path
+        android:pathData="M0,118h160v42h-160z"
+        android:fillColor="#A9C383" />
+    <path
+        android:pathData="M30,133a50,6 0 1,0 100,0a50,6 0 1,0 -100,0z"
+        android:fillColor="#1B1F17"
+        android:fillAlpha=".16" />
+    <path
+        android:pathData="M46 48c-10 24-14 60-8 84h84c6-24 2-60-8-84z"
+        android:fillColor="#FBF6E6" />
+    <path
+        android:pathData="M100 48h14c10 24 14 60 8 84h-18c8-26 6-60-4-84z"
+        android:fillColor="#E3DAC0" />
+    <path
+        android:pathData="M50 48c-6-8-4-16 0-20 10 6 18-3 30 0s20-6 30 0c4 4 6 12 0 20z"
+        android:fillColor="#FBF6E6" />
+    <path
+        android:pathData="M50,44h60a4,4 0 0 1 4,4v0a4,4 0 0 1 -4,4h-60a4,4 0 0 1 -4,-4v-0a4,4 0 0 1 4,-4z"
+        android:fillColor="#C2452D" />
+    <path
+        android:pathData="M55,92a23,23 0 1,0 46,0a23,23 0 1,0 -46,0z"
+        android:fillColor="#C2452D" />
+    <group android:rotation="-30" android:pivotX="70" android:pivotY="88">
+    <path
+        android:pathData="M67,88a3,8 0 1,0 6,0a3,8 0 1,0 -6,0z"
+        android:fillColor="#FFFDF2" />
+    </group>
+    <group android:rotation="15" android:pivotX="80" android:pivotY="82">
+    <path
+        android:pathData="M77,82a3,8 0 1,0 6,0a3,8 0 1,0 -6,0z"
+        android:fillColor="#FFFDF2" />
+    </group>
+    <group android:rotation="50" android:pivotX="86" android:pivotY="96">
+    <path
+        android:pathData="M83,96a3,8 0 1,0 6,0a3,8 0 1,0 -6,0z"
+        android:fillColor="#FFFDF2" />
+    </group>
+    <group android:rotation="80" android:pivotX="74" android:pivotY="102">
+    <path
+        android:pathData="M71,102a3,8 0 1,0 6,0a3,8 0 1,0 -6,0z"
+        android:fillColor="#FFFDF2" />
+    </group>
+</vector>
