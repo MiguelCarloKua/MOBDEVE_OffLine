@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="window_background">#FFFEED</color>
 
-    <style name="Theme.ArgamosaKuaMP" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+    <!-- The app draws itself. This is only what shows for a moment while it starts. -->
+    <style name="Theme.OffLine" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:colorAccent">#1F5E38</item>
+    </style>
 </resources>
